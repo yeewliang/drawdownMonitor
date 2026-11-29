@@ -44,6 +44,8 @@ export interface UserDoc {
   summaryHour?: number;
   summaryMinute?: number;
   summaryTimeZone?: string;
+  /** Days of the week (0 = Sunday ... 6 = Saturday) to send the daily summary; every day when not set. */
+  summaryDays?: number[];
 }
 
 /** watchlists/{wid} */

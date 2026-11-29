@@ -19,7 +19,7 @@ export async function sendDailySummaries(now = new Date()): Promise<void> {
   for (const [uid, owned] of byOwner) {
     const user = ((await db.doc(`users/${uid}`).get()).data() ?? {}) as UserDoc;
     if (!user.telegramChatId || user.notifyTelegram === false) continue;
-    if (!isSummaryTime(now, user.summaryTimeZone, user.summaryHour ?? DEFAULT_SUMMARY_HOUR, user.summaryMinute ?? 0)) continue;
+    if (!isSummaryTime(now, user.summaryTimeZone, user.summaryHour ?? DEFAULT_SUMMARY_HOUR, user.summaryMinute ?? 0, user.summaryDays)) continue;
     try {
       await sendTelegram(user.telegramChatId, await drawdownSummary(owned, user.athBasis ?? "close", "☀️ Daily summary ·"));
     } catch (err) {

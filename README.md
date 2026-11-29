@@ -6,7 +6,7 @@ Track how far stocks, ETFs, indexes and crypto are from their all-time high (ATH
 - **Watchlists** of any Yahoo Finance symbol: `AAPL`, `^GSPC` (S&P 500), `^NDX`, `^N225`, `^STI`, `BTC-USD`, `EURUSD=X`, ...
 - **Prices** refreshed every 5 minutes (real-time for US markets, at most ~15 min delay for other exchanges)
 - **Drawdown** from closing ATH or intraday ATH (per-user setting)
-- **Daily summary** on Telegram at the time you choose in Settings, for any watchlist you switch it on for
+- **Daily summary** on Telegram at the time and on the days of the week you choose in Settings, for any watchlist you switch it on for
 - **Alerts** per symbol at your own thresholds (e.g. -10%, -20%, -30%) via Telegram bot and/or email
 - **Sharing**: share a watchlist read-only with specific people by email, or by public link; recipients can copy it to set their own alerts
 - **Portfolio**: your IBKR holdings, synced by Claude through the MCP server, valued with live prices: P&L, time-weighted return chart, each holding's drawdown from ATH, and alerts when the whole portfolio falls a set % below its peak
@@ -34,7 +34,7 @@ firestore.rules
 
 | Path | Written by | Contents |
 | --- | --- | --- |
-| `users/{uid}` | user (Telegram fields: functions only) | `athBasis`, `notifyEmail`, `alertEmail`, `notifyTelegram`, `telegramChatId`, `telegramLinkCode` |
+| `users/{uid}` | user (Telegram fields: functions only) | `athBasis`, `notifyEmail`, `alertEmail`, `notifyTelegram`, `telegramChatId`, `telegramLinkCode`, `summaryHour`, `summaryMinute`, `summaryTimeZone`, `summaryDays` |
 | `watchlists/{id}` | owner | `ownerId`, `name`, `isPublic`, `sharedWith[]` (lowercase emails) |
 | `watchlists/{id}/items/{symbol}` | owner | `thresholds[]`, `alertsEnabled`, `alertState` |
 | `apiKeys/{sha256}` | functions only | MCP API key owner, name, last used (plaintext key is never stored) |

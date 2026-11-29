@@ -6,6 +6,9 @@ import { TELEGRAM_BOT_USERNAME } from "../lib/firebase";
 import { isEmail, summaryTime } from "../lib/format";
 
 const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+// Shown Monday first; values are 0 = Sunday ... 6 = Saturday.
+const DAY_OPTIONS: [number, string][] = [[1, "Mon"], [2, "Tue"], [3, "Wed"], [4, "Thu"], [5, "Fri"], [6, "Sat"], [0, "Sun"]];
 
 export default function SettingsPage() {
   const { user, profile } = useAuth();
@@ -130,6 +133,27 @@ export default function SettingsPage() {
                 <span className="muted small-text">{profile?.summaryTimeZone ?? "Asia/Singapore"} · 5-minute steps</span>
               </div>
             </label>
+            <div>
+              Daily summary days
+              <div className="row">
+                {DAY_OPTIONS.map(([d, label]) => {
+                  const days = profile?.summaryDays ?? ALL_DAYS;
+                  return (
+                    <label key={d} className="toggle">
+                      <input
+                        type="checkbox"
+                        checked={days.includes(d)}
+                        onChange={(e) => {
+                          const next = e.target.checked ? [...days, d] : days.filter((x) => x !== d);
+                          updateUserProfile(uid, { summaryDays: [...new Set(next)].sort((a, b) => a - b) });
+                        }}
+                      />
+                      {label}
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
             <div>
               <button className="btn danger" onClick={() => unlinkTelegram()}>Disconnect Telegram</button>
             </div>
