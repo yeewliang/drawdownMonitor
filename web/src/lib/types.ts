@@ -37,6 +37,8 @@ export interface UserProfile {
   summaryHour?: number;
   summaryMinute?: number;
   summaryTimeZone?: string;
+  /** 0 = Sunday ... 6 = Saturday; every day when not set. */
+  summaryDays?: number[];
 }
 
 export interface Watchlist {
