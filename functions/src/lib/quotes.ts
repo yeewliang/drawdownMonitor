@@ -86,6 +86,11 @@ export function quoteForItem(q: QuoteDoc, item: { overnightPrice?: boolean }): Q
   };
 }
 
+/** True when the quote's price is an overnight (24/5) print rather than the regular close. */
+export function isOvernightPrice(q: QuoteDoc): boolean {
+  return q.session === "overnight" && q.regularClosePrice != null && q.price !== q.regularClosePrice;
+}
+
 /** Drawdown for the user's chosen ATH basis. */
 export function drawdownFor(q: QuoteDoc, basis: "close" | "intraday"): number | null {
   return basis === "intraday" ? q.drawdownIntradayPct : q.drawdownClosePct;

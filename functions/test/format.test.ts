@@ -49,3 +49,24 @@ describe("formatStatusLine", () => {
     expect(formatStatusLine("BTC-USD", 0, 82733.99, "")).toBe("<code>BTC-USD   </code> -0.00% (82,733.99)");
   });
 });
+
+describe("overnight marker", () => {
+  it("marks overnight tickers and adds the legend only when needed", () => {
+    const plain = formatAlerts([alert], "https://app.example");
+    expect(plain.telegram).not.toContain("🌙");
+    expect(plain.text).not.toContain("Overnight");
+
+    const m = formatAlerts([alert, { ...alert, symbol: "QQQ", overnight: true }], "https://app.example");
+    expect(m.telegram).toContain("(6,900.5 USD) 🌙");
+    expect(m.telegram.match(/🌙/g)).toHaveLength(2); // one marker + legend
+    expect(m.telegram).toContain("<i>🌙 Overnight (24/5) price, not the 4 PM close</i>");
+    expect(m.text).toContain("6,900.5 USD 🌙,");
+    expect(m.html).toContain("USD 🌙</td>");
+    expect(m.html).toContain("Overnight (24/5) price");
+  });
+
+  it("marks overnight lines in /status", () => {
+    expect(formatStatusLine("QQQ", 15.17, 644.44, "USD", true)).toContain("(644.44 USD) 🌙");
+    expect(formatStatusLine("QQQ", 15.17, 644.44, "USD")).not.toContain("🌙");
+  });
+});
