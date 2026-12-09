@@ -92,6 +92,7 @@ label.toggle, label.radio { flex-direction: row; align-items: center; gap: 8px; 
 
 .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 15%, transparent); color: var(--muted); }
+.badge.session { margin-left: 6px; font-size: 0.7rem; padding: 1px 6px; vertical-align: middle; }
 .badge.public { background: color-mix(in srgb, var(--primary) 15%, transparent); color: var(--primary); }
 
 /* Auth */

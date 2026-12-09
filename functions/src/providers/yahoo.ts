@@ -8,6 +8,7 @@
  * and can be swapped for a paid vendor without touching the rest of the code.
  */
 import { athFromBars, AthState, Bar } from "../lib/drawdown";
+import { marketSession, TradingPeriods } from "../lib/time";
 import { PriceProvider, ProviderQuote, SymbolMatch } from "./types";
 
 const CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/";
@@ -31,11 +32,13 @@ interface ChartMeta {
   longName?: string;
   shortName?: string;
   regularMarketPrice?: number;
+  /** Live extended/overnight price (no timestamp from Yahoo). */
+  fulldayPrice?: number;
   regularMarketTime?: number;
   regularMarketDayHigh?: number;
   previousClose?: number;
   exchangeTimezoneName?: string;
-  currentTradingPeriod?: { regular?: { start: number; end: number } };
+  currentTradingPeriod?: TradingPeriods;
 }
 
 interface ChartResult {
@@ -77,12 +80,14 @@ export class YahooProvider implements PriceProvider {
 }
 
 /** Exported for tests. */
-export function parseChart(result: ChartResult): ProviderQuote {
+export function parseChart(result: ChartResult, nowSec = Date.now() / 1000): ProviderQuote {
   const m = result.meta;
+  // Regular-session price: the only one allowed to feed the ATH.
   const price = m.regularMarketPrice;
-  if (typeof price !== "number" || !Number.isFinite(price)) {
+  if (!isNum(price)) {
     throw new SymbolNotFoundError(`${m.symbol}: no market price`);
   }
+  const livePrice = isNum(m.fulldayPrice) ? m.fulldayPrice : price;
 
   const ts = result.timestamp ?? [];
   const q = result.indicators?.quote?.[0] ?? {};
@@ -113,7 +118,11 @@ export function parseChart(result: ChartResult): ProviderQuote {
     exchange: m.fullExchangeName ?? m.exchangeName ?? "",
     instrumentType: m.instrumentType ?? "",
     timezone: m.exchangeTimezoneName ?? "",
-    price,
+    price: livePrice,
+    regularClosePrice: price,
+    session: marketSession(nowSec, m.currentTradingPeriod, m.exchangeTimezoneName),
+    // Not meta.fulldayChange: its baseline is unreliable.
+    overnightChangePct: livePrice !== price ? Math.round(((livePrice - price) / price) * 1e6) / 1e4 : null,
     previousClose: previousSessionClose(bars) ?? m.previousClose ?? null,
     marketTime,
     sessionOpen,
@@ -131,6 +140,10 @@ function previousSessionClose(bars: Bar[]): number | null {
     if (typeof c === "number" && Number.isFinite(c)) return c;
   }
   return null;
+}
+
+function isNum(n: unknown): n is number {
+  return typeof n === "number" && Number.isFinite(n);
 }
 
 async function getJson(url: string): Promise<any> {

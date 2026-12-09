@@ -156,6 +156,8 @@ export default function WatchlistPage() {
   );
 }
 
+const SESSION_LABEL: Record<string, string> = { regular: "Regular", pre: "Pre", post: "Post", overnight: "Overnight" };
+
 function Row({ item, quote, dd, basis, watchlistId, isOwner }: { item: WatchItem; quote?: Quote; dd: number | null; basis: AthBasis; watchlistId: string; isOwner: boolean }) {
   const ath = athOf(quote, basis);
   const pending = !quote || (quote.price == null && !quote.error);
@@ -173,6 +175,14 @@ function Row({ item, quote, dd, basis, watchlistId, isOwner }: { item: WatchItem
         <>
           <td className="num">
             {fmtPrice(quote?.price)} <span className="hide-sm">{quote?.currency}</span>
+            {quote?.session && SESSION_LABEL[quote.session] && (
+              <span className="badge session" title={quote.overnightChangePct == null ? undefined : `${fmtPct(quote.overnightChangePct, true)} vs close`}>
+                {SESSION_LABEL[quote.session]}
+              </span>
+            )}
+            {quote?.session !== "regular" && quote?.regularClosePrice != null && quote.regularClosePrice !== quote.price && (
+              <div className="muted small-text">Close {fmtPrice(quote.regularClosePrice)}</div>
+            )}
           </td>
           <td className={`num hide-sm ${quote?.changePct == null ? "" : quote.changePct >= 0 ? "up" : "down"}`}>{fmtPct(quote?.changePct, true)}</td>
           <td className="num hide-sm">

@@ -39,6 +39,7 @@ export function buildMcpServer(caller: McpCaller, deps: McpDeps): McpServer {
         "Drawdown Monitor tracks how far stocks, ETFs, indexes and crypto are below their all-time high (ATH). " +
         "Symbols use Yahoo Finance format: AAPL, ^GSPC (S&P 500), ^NDX, ^N225, BTC-USD. " +
         "Drawdown is a positive percentage below the ATH (0 = at the high). " +
+        "`price` is the live price, including pre-market, after-hours and overnight (24/5) trading; `regularClosePrice` is the regular-session price and `session` says which session `price` is from. ATHs use regular-session data only. " +
         "Use search_symbols to find a symbol before adding it if unsure of the ticker.",
     },
   );
@@ -123,6 +124,7 @@ export function buildMcpServer(caller: McpCaller, deps: McpDeps): McpServer {
           exchange: q.exchange,
           currency: q.currency,
           price: q.price,
+          ...sessionFields(q),
           dayChangePct: q.changePct,
           marketOpen: q.sessionOpen,
           asOf: q.marketTime.toDate().toISOString(),
@@ -285,6 +287,7 @@ function describeQuote(q: QuoteDoc | undefined, basis: AthBasis) {
   return {
     name: q.name,
     price: q.price,
+    ...sessionFields(q),
     currency: q.currency,
     dayChangePct: q.changePct,
     ath: basis === "intraday" ? q.athIntraday : q.athClose,
@@ -292,6 +295,11 @@ function describeQuote(q: QuoteDoc | undefined, basis: AthBasis) {
     drawdownPct: drawdownFor(q, basis),
     asOf: q.marketTime?.toDate().toISOString() ?? null,
   };
+}
+
+/** Overnight-support fields; old cached docs lack them. */
+function sessionFields(q: QuoteDoc) {
+  return { regularClosePrice: q.regularClosePrice ?? q.price, session: q.session ?? null, overnightChangePct: q.overnightChangePct ?? null };
 }
 
 function requireSymbol(raw: string): string {

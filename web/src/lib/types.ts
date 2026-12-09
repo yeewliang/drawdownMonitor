@@ -8,7 +8,11 @@ export interface Quote {
   currency?: string;
   exchange?: string;
   instrumentType?: string;
+  /** Live price, including extended/overnight trading. */
   price?: number;
+  regularClosePrice?: number;
+  session?: "regular" | "pre" | "post" | "overnight" | "closed";
+  overnightChangePct?: number | null;
   changePct?: number | null;
   marketTime?: Timestamp;
   sessionOpen?: boolean;

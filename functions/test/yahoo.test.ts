@@ -49,4 +49,39 @@ describe("parseChart", () => {
     delete c.meta.regularMarketPrice;
     expect(() => parseChart(c)).toThrow();
   });
+
+  describe("overnight price", () => {
+    const withFullday = (fulldayPrice?: number) => {
+      const c: any = structuredClone(base);
+      c.meta.regularMarketPrice = 649.73;
+      c.meta.regularMarketDayHigh = 650;
+      if (fulldayPrice !== undefined) c.meta.fulldayPrice = fulldayPrice;
+      return parseChart(c);
+    };
+
+    it("uses fulldayPrice as the live price when present", () => {
+      const q = withFullday(642.7);
+      expect(q.price).toBe(642.7);
+      expect(q.regularClosePrice).toBe(649.73);
+      expect(q.overnightChangePct).toBeCloseTo(-1.082, 3);
+    });
+
+    it("falls back to regularMarketPrice when fulldayPrice is absent", () => {
+      const q = withFullday();
+      expect(q.price).toBe(649.73);
+      expect(q.regularClosePrice).toBe(649.73);
+      expect(q.overnightChangePct).toBeNull();
+    });
+
+    it("reports no overnight change when fulldayPrice equals the regular price", () => {
+      expect(withFullday(649.73).overnightChangePct).toBeNull();
+    });
+
+    it("never lets an overnight print set the ATH", () => {
+      const q = withFullday(9999);
+      expect(q.price).toBe(9999);
+      expect(q.ath.intraday?.value).toBe(650);
+      expect(q.ath.close?.value).toBe(99.5);
+    });
+  });
 });

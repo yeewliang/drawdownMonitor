@@ -1,5 +1,6 @@
 import type { Timestamp } from "firebase-admin/firestore";
 import type { AthBasis } from "./drawdown";
+import type { MarketSession } from "./time";
 
 /** quotes/{symbol}: written by functions only. */
 export interface QuoteDoc {
@@ -9,8 +10,14 @@ export interface QuoteDoc {
   exchange: string;
   instrumentType: string;
   timezone: string;
+  /** Live price (extended/overnight when trading). Drawdowns use this. */
   price: number;
+  /** Regular-session price. Missing on docs written before overnight support. */
+  regularClosePrice?: number;
+  session?: MarketSession;
+  overnightChangePct?: number | null;
   previousClose: number | null;
+  /** Regular-session day change (regularClosePrice vs previous close). */
   changePct: number | null;
   marketTime: Timestamp;
   sessionOpen: boolean;
