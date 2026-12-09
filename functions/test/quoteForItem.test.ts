@@ -33,3 +33,11 @@ describe("quoteForItem", () => {
     expect(quoteForItem(old, { overnightPrice: false })).toBe(old);
   });
 });
+
+describe("liveQuotes regularOnly", () => {
+  it("prices at the regular close for peak tracking", async () => {
+    const { liveQuotes } = await import("../src/lib/portfolioStore");
+    expect(liveQuotes({ QQQ: q }).QQQ.price).toBe(642.7);
+    expect(liveQuotes({ QQQ: q }, { regularOnly: true }).QQQ.price).toBe(649.73);
+  });
+});

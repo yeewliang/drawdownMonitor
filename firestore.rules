@@ -38,7 +38,9 @@ service cloud.firestore {
           && (!('rearmGapPct' in d) || (d.rearmGapPct is number && d.rearmGapPct >= 0 && d.rearmGapPct <= 10))
           && (!('summaryHour' in d) || (d.summaryHour is int && d.summaryHour >= 0 && d.summaryHour <= 23))
           && (!('summaryMinute' in d) || (d.summaryMinute is int && d.summaryMinute >= 0 && d.summaryMinute <= 59))
-          && (!('summaryTimeZone' in d) || (d.summaryTimeZone is string && d.summaryTimeZone.size() <= 64));
+          && (!('summaryTimeZone' in d) || (d.summaryTimeZone is string && d.summaryTimeZone.size() <= 64))
+          && (!('summaryDays' in d) || (d.summaryDays is list && d.summaryDays.size() <= 7
+              && d.summaryDays.toSet().difference([0, 1, 2, 3, 4, 5, 6].toSet()).size() == 0));
       }
 
       allow read: if signedIn() && request.auth.uid == uid;
@@ -64,6 +66,20 @@ service cloud.firestore {
     // ---------------------------------------------------------------------
     match /apiKeys/{id} {
       allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------------------
+    // Brokerage portfolio, one per user. Written by Cloud Functions (the MCP
+    // save_portfolio_snapshot tool); the owner may only change alert settings.
+    // ---------------------------------------------------------------------
+    match /portfolios/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, delete: if false;
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['thresholds', 'alertsEnabled', 'alertState'])
+        && request.resource.data.thresholds is list && request.resource.data.thresholds.size() <= 10
+        && request.resource.data.alertsEnabled is bool
+        && request.resource.data.alertState is map;
     }
 
     // ---------------------------------------------------------------------

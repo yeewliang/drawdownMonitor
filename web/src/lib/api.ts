@@ -121,6 +121,15 @@ export function removeItem(watchlistId: string, symbol: string) {
   return deleteDoc(doc(db, "watchlists", watchlistId, "items", symbol));
 }
 
+// ---------------------------------------------------------------- portfolio
+
+/** Changing thresholds resets alert state so the new levels fire fresh. */
+export function updatePortfolioAlerts(uid: string, data: { thresholds?: number[]; alertsEnabled?: boolean }) {
+  const patch: Record<string, unknown> = { ...data };
+  if (data.thresholds) patch.alertState = {};
+  return updateDoc(doc(db, "portfolios", uid), patch);
+}
+
 // ---------------------------------------------------------------- callables
 
 export async function searchSymbols(query: string): Promise<SymbolMatch[]> {
@@ -157,4 +166,21 @@ export async function listApiKeys(): Promise<ApiKeyInfo[]> {
 
 export async function revokeApiKey(id: string): Promise<void> {
   await httpsCallable(functions, "revokeApiKey")({ id });
+}
+
+// ---------------------------------------------------------------- OAuth connections
+
+export interface OAuthGrantInfo {
+  id: string;
+  clientName: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+export async function listOAuthGrants(): Promise<OAuthGrantInfo[]> {
+  return (await httpsCallable<void, { grants: OAuthGrantInfo[] }>(functions, "listOAuthGrants")()).data.grants;
+}
+
+export async function revokeOAuthGrant(id: string): Promise<void> {
+  await httpsCallable(functions, "revokeOAuthGrant")({ id });
 }
