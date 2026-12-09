@@ -45,7 +45,9 @@ describe("liveQuotes regularOnly", () => {
 describe("isOvernightPrice", () => {
   it("is true only for an overnight price that differs from the close", () => {
     expect(isOvernightPrice({ ...q, session: "overnight" })).toBe(true);
-    expect(isOvernightPrice({ ...q, session: "post" })).toBe(false);
+    expect(isOvernightPrice({ ...q, session: "pre" })).toBe(true);
+    expect(isOvernightPrice({ ...q, session: "post" })).toBe(true);
+    expect(isOvernightPrice({ ...q, session: "regular" })).toBe(false);
     expect(isOvernightPrice(quoteForItem({ ...q, session: "overnight" }, { overnightPrice: false }))).toBe(false);
   });
 });
