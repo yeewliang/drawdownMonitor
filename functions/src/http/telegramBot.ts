@@ -4,8 +4,8 @@ import { APP_URL } from "../config";
 import type { AthBasis } from "../lib/drawdown";
 import { db } from "../lib/firebase";
 import { ItemDoc, QuoteDoc, UserDoc } from "../lib/models";
-import { drawdownFor, quoteForItem } from "../lib/quotes";
-import { formatStatusLine } from "../notify/format";
+import { drawdownFor, isOvernightPrice, quoteForItem } from "../lib/quotes";
+import { formatStatusLine, OVERNIGHT_LEGEND } from "../notify/format";
 import { escapeHtml, sendTelegram } from "../notify/telegram";
 
 interface TgMessage {
@@ -108,6 +108,7 @@ async function sendStatus(chatId: number): Promise<void> {
 /** Drawdowns of every symbol in the given lists, deepest first per list. */
 export async function drawdownSummary(lists: QueryDocumentSnapshot[], basis: AthBasis, icon: string): Promise<string> {
   const sections: string[] = [];
+  let anyOvernight = false;
   for (const wl of lists) {
     const items = await wl.ref.collection("items").get();
     const symbols = items.docs.map((d) => d.id);
@@ -117,8 +118,13 @@ export async function drawdownSummary(lists: QueryDocumentSnapshot[], basis: Ath
       .filter((q): q is QuoteDoc => !!q && q.price != null)
       .map((q) => ({ q, dd: drawdownFor(q, basis) ?? 0 }))
       .sort((a, b) => b.dd - a.dd)
-      .map(({ q, dd }) => formatStatusLine(q.symbol, dd, q.price, q.currency));
+      .map(({ q, dd }) => {
+        const overnight = isOvernightPrice(q);
+        anyOvernight ||= overnight;
+        return formatStatusLine(q.symbol, dd, q.price, q.currency, overnight);
+      });
     sections.push(`<b>${escapeHtml(wl.get("name"))}</b>\n${rows.join("\n") || "<i>empty</i>"}`);
   }
-  return `${icon} Drawdown from ${basis} ATH\n\n${sections.join("\n\n")}\n\n<a href="${APP_URL.value()}">Open app</a>`;
+  const legend = anyOvernight ? `\n\n<i>${OVERNIGHT_LEGEND}</i>` : "";
+  return `${icon} Drawdown from ${basis} ATH\n\n${sections.join("\n\n")}${legend}\n\n<a href="${APP_URL.value()}">Open app</a>`;
 }

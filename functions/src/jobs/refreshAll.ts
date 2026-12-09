@@ -4,7 +4,7 @@ import { evaluateAlerts, thresholdKey } from "../lib/drawdown";
 import { db } from "../lib/firebase";
 import { ItemDoc, QuoteDoc, UserDoc, WatchlistDoc } from "../lib/models";
 import { mapPool } from "../lib/pool";
-import { drawdownFor, quoteForItem, refreshQuote } from "../lib/quotes";
+import { drawdownFor, isOvernightPrice, quoteForItem, refreshQuote } from "../lib/quotes";
 import { deliveryFailed, notifyUser } from "../notify/dispatch";
 import { AlertItem } from "../notify/format";
 import { portfolioSymbols } from "../lib/portfolioStore";
@@ -93,6 +93,7 @@ export async function evaluateAndNotify(items: LoadedItem[], quotes: Map<string,
       threshold: ev.fired,
       drawdownPct: dd,
       price: quote.price,
+      overnight: isOvernightPrice(quote),
       currency: quote.currency,
       ath: ath ?? quote.price,
       athDate: athDate?.toDate() ?? null,

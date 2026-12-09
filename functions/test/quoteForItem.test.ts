@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { QuoteDoc } from "../src/lib/models";
-import { quoteForItem } from "../src/lib/quotes";
+import { isOvernightPrice, quoteForItem } from "../src/lib/quotes";
 
 const q = {
   symbol: "QQQ",
@@ -39,5 +39,13 @@ describe("liveQuotes regularOnly", () => {
     const { liveQuotes } = await import("../src/lib/portfolioStore");
     expect(liveQuotes({ QQQ: q }).QQQ.price).toBe(642.7);
     expect(liveQuotes({ QQQ: q }, { regularOnly: true }).QQQ.price).toBe(649.73);
+  });
+});
+
+describe("isOvernightPrice", () => {
+  it("is true only for an overnight price that differs from the close", () => {
+    expect(isOvernightPrice({ ...q, session: "overnight" })).toBe(true);
+    expect(isOvernightPrice({ ...q, session: "post" })).toBe(false);
+    expect(isOvernightPrice(quoteForItem({ ...q, session: "overnight" }, { overnightPrice: false }))).toBe(false);
   });
 });

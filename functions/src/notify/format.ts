@@ -12,6 +12,8 @@ export interface AlertItem {
   ath: number;
   athDate: Date | null;
   basis: "close" | "intraday";
+  /** Price is an overnight (24/5) print, not the regular close. */
+  overnight?: boolean;
 }
 
 export interface FormattedAlert {
@@ -25,10 +27,15 @@ const fmtNum = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits:
 const fmtPct = (n: number) => `${n.toFixed(2)}%`;
 const fmtDate = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : "n/a");
 
+/** Marks a ticker priced from the overnight session; explained by OVERNIGHT_LEGEND. */
+export const OVERNIGHT_MARK = "🌙";
+export const OVERNIGHT_LEGEND = `${OVERNIGHT_MARK} Overnight (24/5) price, not the 4 PM close`;
+const mark = (overnight?: boolean) => (overnight ? ` ${OVERNIGHT_MARK}` : "");
+
 /** One line of the Telegram /status and daily summary: symbol, drawdown and current price. */
-export function formatStatusLine(symbol: string, drawdownPct: number, price: number, currency: string): string {
+export function formatStatusLine(symbol: string, drawdownPct: number, price: number, currency: string, overnight = false): string {
   const cur = currency ? ` ${escapeHtml(currency)}` : "";
-  return `<code>${escapeHtml(symbol.padEnd(10))}</code> -${drawdownPct.toFixed(2)}% (${fmtNum(price)}${cur})`;
+  return `<code>${escapeHtml(symbol.padEnd(10))}</code> -${drawdownPct.toFixed(2)}% (${fmtNum(price)}${cur})${mark(overnight)}`;
 }
 
 export interface PortfolioAlert {
@@ -69,18 +76,19 @@ export function formatAlerts(alerts: AlertItem[], appUrl: string): FormattedAler
       ? `${alerts[0].symbol} is ${fmtPct(alerts[0].drawdownPct)} below its all-time high`
       : `${alerts.length} drawdown alerts: ${alerts.map((a) => a.symbol).join(", ")}`;
 
+  const anyOvernight = alerts.some((a) => a.overnight);
   const line = (a: AlertItem) =>
-    `${a.symbol} (${a.name}) crossed -${a.threshold}%: now ${fmtNum(a.price)} ${a.currency}, ` +
+    `${a.symbol} (${a.name}) crossed -${a.threshold}%: now ${fmtNum(a.price)} ${a.currency}${mark(a.overnight)}, ` +
     `${fmtPct(a.drawdownPct)} below ATH ${fmtNum(a.ath)} (${a.basis}, ${fmtDate(a.athDate)}) [${a.watchlistName}]`;
 
-  const text = `${alerts.map(line).join("\n")}\n\nOpen Drawdown Monitor: ${appUrl}\n`;
+  const text = `${alerts.map(line).join("\n")}${anyOvernight ? `\n\n${OVERNIGHT_LEGEND}` : ""}\n\nOpen Drawdown Monitor: ${appUrl}\n`;
 
   const rows = alerts
     .map(
       (a) => `<tr>
   <td style="padding:6px 10px"><a href="${appUrl}/w/${encodeURIComponent(a.watchlistId)}"><b>${escapeHtml(a.symbol)}</b></a><br><small>${escapeHtml(a.name)}</small></td>
   <td style="padding:6px 10px;color:#c0392b"><b>-${fmtPct(a.drawdownPct)}</b><br><small>threshold -${a.threshold}%</small></td>
-  <td style="padding:6px 10px">${fmtNum(a.price)} ${escapeHtml(a.currency)}</td>
+  <td style="padding:6px 10px">${fmtNum(a.price)} ${escapeHtml(a.currency)}${mark(a.overnight)}</td>
   <td style="padding:6px 10px">${fmtNum(a.ath)}<br><small>${a.basis} ATH, ${fmtDate(a.athDate)}</small></td>
   <td style="padding:6px 10px">${escapeHtml(a.watchlistName)}</td>
 </tr>`,
@@ -92,7 +100,7 @@ export function formatAlerts(alerts: AlertItem[], appUrl: string): FormattedAler
 <tr><th>Symbol</th><th>Drawdown</th><th>Price</th><th>ATH</th><th>Watchlist</th></tr>
 ${rows}
 </table>
-<p><a href="${appUrl}">Open Drawdown Monitor</a></p>
+${anyOvernight ? `<p><small>${OVERNIGHT_LEGEND}</small></p>\n` : ""}<p><a href="${appUrl}">Open Drawdown Monitor</a></p>
 </div>`;
 
   const telegram =
@@ -100,12 +108,13 @@ ${rows}
     alerts
       .map(
         (a) =>
-          `<b>${escapeHtml(a.symbol)}</b> ${escapeHtml(a.name)} (${fmtNum(a.price)} ${escapeHtml(a.currency)})\n` +
+          `<b>${escapeHtml(a.symbol)}</b> ${escapeHtml(a.name)} (${fmtNum(a.price)} ${escapeHtml(a.currency)})${mark(a.overnight)}\n` +
           `-${fmtPct(a.drawdownPct)} from ATH (crossed -${a.threshold}%)\n` +
           `ATH ${fmtNum(a.ath)} on ${fmtDate(a.athDate)}\n` +
           `<i>${escapeHtml(a.watchlistName)}</i>`,
       )
       .join("\n\n") +
+    (anyOvernight ? `\n\n<i>${OVERNIGHT_LEGEND}</i>` : "") +
     `\n\n<a href="${appUrl}">Open Drawdown Monitor</a>`;
 
   return { subject, text, html, telegram };
