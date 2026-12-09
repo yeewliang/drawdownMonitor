@@ -4,7 +4,7 @@ import { z } from "zod";
 import { AthBasis } from "../lib/drawdown";
 import { db } from "../lib/firebase";
 import { ItemDoc, QuoteDoc, UserDoc, WatchlistDoc } from "../lib/models";
-import { drawdownFor } from "../lib/quotes";
+import { drawdownFor, quoteForItem } from "../lib/quotes";
 import { normalizeSymbol } from "../lib/symbols";
 import { SymbolMatch } from "../providers";
 
@@ -75,7 +75,8 @@ export function buildMcpServer(caller: McpCaller, deps: McpDeps): McpServer {
     {
       title: "Get watchlist drawdowns",
       description:
-        "Get every symbol in a watchlist with its price, all-time high, current drawdown and alert thresholds, sorted by deepest drawdown first.",
+        "Get every symbol in a watchlist with its price, all-time high, current drawdown and alert thresholds, sorted by deepest drawdown first. " +
+        "Symbols with overnightPrice false use the regular-session price only.",
       inputSchema: { watchlist_id: z.string().min(1).max(128) },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -90,10 +91,12 @@ export function buildMcpServer(caller: McpCaller, deps: McpDeps): McpServer {
 
         const rows = items.docs.map((d) => {
           const it = d.data() as ItemDoc;
-          const q = quotes.get(d.id);
+          const raw = quotes.get(d.id);
+          const q = raw && quoteForItem(raw, it);
           return {
             symbol: d.id,
             ...describeQuote(q, basis),
+            overnightPrice: it.overnightPrice !== false,
             alertThresholds: it.thresholds ?? [],
             alertsEnabled: it.alertsEnabled,
             alertsTriggered: (it.thresholds ?? []).filter((t) => it.alertState?.[String(t).replace(".", "_")]),

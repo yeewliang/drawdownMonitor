@@ -111,7 +111,7 @@ export function addItem(watchlistId: string, uid: string, symbol: string, thresh
 }
 
 /** Changing thresholds resets alert state so the new levels fire fresh. */
-export function updateItem(watchlistId: string, symbol: string, data: Partial<Pick<WatchItem, "thresholds" | "alertsEnabled" | "note">>) {
+export function updateItem(watchlistId: string, symbol: string, data: Partial<Pick<WatchItem, "thresholds" | "alertsEnabled" | "note" | "overnightPrice">>) {
   const patch: Record<string, unknown> = { ...data };
   if (data.thresholds) patch.alertState = {};
   return updateDoc(doc(db, "watchlists", watchlistId, "items", symbol), patch);

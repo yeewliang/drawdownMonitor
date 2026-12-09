@@ -61,6 +61,8 @@ export interface WatchItem {
   alertsEnabled: boolean;
   alertState?: Record<string, boolean>;
   note?: string;
+  /** Use the live extended/overnight price (default true). */
+  overnightPrice?: boolean;
   addedAt?: Timestamp;
 }
 

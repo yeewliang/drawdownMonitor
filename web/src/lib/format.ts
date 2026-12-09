@@ -1,5 +1,5 @@
 import type { Timestamp } from "firebase/firestore";
-import type { AthBasis, Quote, UserProfile } from "./types";
+import type { AthBasis, Quote, UserProfile, WatchItem } from "./types";
 
 export function fmtPrice(n: number | null | undefined, currency?: string): string {
   if (n == null) return "–";
@@ -37,6 +37,14 @@ export function athOf(q: Quote | undefined, basis: AthBasis) {
   return basis === "intraday"
     ? { value: q.athIntraday ?? null, date: q.athIntradayDate ?? null }
     : { value: q.athClose ?? null, date: q.athCloseDate ?? null };
+}
+
+/** Mirror of functions quoteForItem: regular-session price and drawdowns when overnight pricing is off. */
+export function quoteForItem(q: Quote | undefined, item: WatchItem): Quote | undefined {
+  if (!q || item.overnightPrice !== false || q.regularClosePrice == null || q.regularClosePrice === q.price) return q;
+  const p = q.regularClosePrice;
+  const dd = (ath: number | null | undefined) => (p > 0 ? Math.round((1 - p / Math.max(ath ?? 0, p)) * 1e6) / 1e4 : null);
+  return { ...q, price: p, overnightChangePct: null, drawdownIntradayPct: dd(q.athIntraday), drawdownClosePct: dd(q.athClose) };
 }
 
 /** Severity bucket used for colouring drawdowns. */

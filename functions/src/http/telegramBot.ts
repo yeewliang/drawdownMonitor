@@ -3,8 +3,8 @@ import * as logger from "firebase-functions/logger";
 import { APP_URL } from "../config";
 import type { AthBasis } from "../lib/drawdown";
 import { db } from "../lib/firebase";
-import { QuoteDoc, UserDoc } from "../lib/models";
-import { drawdownFor } from "../lib/quotes";
+import { ItemDoc, QuoteDoc, UserDoc } from "../lib/models";
+import { drawdownFor, quoteForItem } from "../lib/quotes";
 import { escapeHtml, sendTelegram } from "../notify/telegram";
 
 interface TgMessage {
@@ -112,7 +112,7 @@ export async function drawdownSummary(lists: QueryDocumentSnapshot[], basis: Ath
     const symbols = items.docs.map((d) => d.id);
     const quotes = symbols.length ? await db.getAll(...symbols.map((s) => db.collection("quotes").doc(s))) : [];
     const rows = quotes
-      .map((q) => (q.exists ? (q.data() as QuoteDoc) : null))
+      .map((q, i) => (q.exists ? quoteForItem(q.data() as QuoteDoc, items.docs[i].data() as ItemDoc) : null))
       .filter((q): q is QuoteDoc => !!q && q.price != null)
       .map((q) => ({ q, dd: drawdownFor(q, basis) ?? 0 }))
       .sort((a, b) => b.dd - a.dd)

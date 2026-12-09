@@ -4,7 +4,7 @@ import { evaluateAlerts } from "../lib/drawdown";
 import { db } from "../lib/firebase";
 import { ItemDoc, QuoteDoc, UserDoc, WatchlistDoc } from "../lib/models";
 import { mapPool } from "../lib/pool";
-import { drawdownFor, refreshQuote } from "../lib/quotes";
+import { drawdownFor, quoteForItem, refreshQuote } from "../lib/quotes";
 import { notifyUser } from "../notify/dispatch";
 import { AlertItem } from "../notify/format";
 
@@ -54,7 +54,7 @@ async function evaluateAndNotify(items: LoadedItem[], quotes: Map<string, QuoteD
   const writer = db.bulkWriter();
 
   for (const item of candidates) {
-    const quote = quotes.get(item.data.symbol)!;
+    const quote = quoteForItem(quotes.get(item.data.symbol)!, item.data);
     const user = users.get(item.data.ownerId);
     const wl = watchlists.get(item.watchlistId);
     // Skip orphans (owner changed / list deleted mid-run).

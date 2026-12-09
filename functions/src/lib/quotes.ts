@@ -70,6 +70,22 @@ export async function refreshQuote(symbol: string, opts: { forceFull?: boolean }
   return doc;
 }
 
+/**
+ * The quote as this watchlist item sees it: with overnight pricing turned
+ * off, price and drawdowns fall back to the regular-session price.
+ */
+export function quoteForItem(q: QuoteDoc, item: { overnightPrice?: boolean }): QuoteDoc {
+  if (item.overnightPrice !== false || q.regularClosePrice == null || q.regularClosePrice === q.price) return q;
+  const p = q.regularClosePrice;
+  return {
+    ...q,
+    price: p,
+    overnightChangePct: null,
+    drawdownIntradayPct: drawdownPct(p, point(q.athIntraday, null)),
+    drawdownClosePct: drawdownPct(p, point(q.athClose, null)),
+  };
+}
+
 /** Drawdown for the user's chosen ATH basis. */
 export function drawdownFor(q: QuoteDoc, basis: "close" | "intraday"): number | null {
   return basis === "intraday" ? q.drawdownIntradayPct : q.drawdownClosePct;
