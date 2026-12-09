@@ -6,7 +6,7 @@ import { db } from "../lib/firebase";
 import { ItemDoc, PortfolioDoc, QuoteDoc, UserDoc, WatchlistDoc } from "../lib/models";
 import { fxSymbol, holdingDrawdown, livePriceable, returnSince } from "../lib/portfolio";
 import { evaluatePortfolio, liveQuotes, portfolioRef, portfolioSymbols, saveSnapshot, SnapshotError } from "../lib/portfolioStore";
-import { drawdownFor } from "../lib/quotes";
+import { drawdownFor, quoteForItem } from "../lib/quotes";
 import { normalizeSymbol } from "../lib/symbols";
 import { SymbolMatch } from "../providers";
 
@@ -41,6 +41,7 @@ export function buildMcpServer(caller: McpCaller, deps: McpDeps): McpServer {
         "Drawdown Monitor tracks how far stocks, ETFs, indexes and crypto are below their all-time high (ATH). " +
         "Symbols use Yahoo Finance format: AAPL, ^GSPC (S&P 500), ^NDX, ^N225, BTC-USD. " +
         "Drawdown is a positive percentage below the ATH (0 = at the high). " +
+        "`price` is the live price, including pre-market, after-hours and overnight (24/5) trading; `regularClosePrice` is the regular-session price and `session` says which session `price` is from. ATHs use regular-session data only. " +
         "Use search_symbols to find a symbol before adding it if unsure of the ticker. " +
         "The user's brokerage portfolio can be synced with save_portfolio_snapshot (from the IBKR connector's answers) and read with get_portfolio.",
     },
@@ -77,7 +78,8 @@ export function buildMcpServer(caller: McpCaller, deps: McpDeps): McpServer {
     {
       title: "Get watchlist drawdowns",
       description:
-        "Get every symbol in a watchlist with its price, all-time high, current drawdown and alert thresholds, sorted by deepest drawdown first.",
+        "Get every symbol in a watchlist with its price, all-time high, current drawdown and alert thresholds, sorted by deepest drawdown first. " +
+        "Symbols with overnightPrice false use the regular-session price only.",
       inputSchema: { watchlist_id: z.string().min(1).max(128) },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -92,10 +94,12 @@ export function buildMcpServer(caller: McpCaller, deps: McpDeps): McpServer {
 
         const rows = items.docs.map((d) => {
           const it = d.data() as ItemDoc;
-          const q = quotes.get(d.id);
+          const raw = quotes.get(d.id);
+          const q = raw && quoteForItem(raw, it);
           return {
             symbol: d.id,
             ...describeQuote(q, basis),
+            overnightPrice: it.overnightPrice !== false,
             alertThresholds: it.thresholds ?? [],
             alertsEnabled: it.alertsEnabled,
             alertsTriggered: (it.thresholds ?? []).filter((t) => it.alertState?.[String(t).replace(".", "_")]),
@@ -126,6 +130,7 @@ export function buildMcpServer(caller: McpCaller, deps: McpDeps): McpServer {
           exchange: q.exchange,
           currency: q.currency,
           price: q.price,
+          ...sessionFields(q),
           dayChangePct: q.changePct,
           marketOpen: q.sessionOpen,
           asOf: q.marketTime.toDate().toISOString(),
@@ -477,6 +482,7 @@ function describeQuote(q: QuoteDoc | undefined, basis: AthBasis) {
   return {
     name: q.name,
     price: q.price,
+    ...sessionFields(q),
     currency: q.currency,
     dayChangePct: q.changePct,
     ath: basis === "intraday" ? q.athIntraday : q.athClose,
@@ -484,6 +490,11 @@ function describeQuote(q: QuoteDoc | undefined, basis: AthBasis) {
     drawdownPct: drawdownFor(q, basis),
     asOf: q.marketTime?.toDate().toISOString() ?? null,
   };
+}
+
+/** Overnight-support fields; old cached docs lack them. */
+function sessionFields(q: QuoteDoc) {
+  return { regularClosePrice: q.regularClosePrice ?? q.price, session: q.session ?? null, overnightChangePct: q.overnightChangePct ?? null };
 }
 
 function requireSymbol(raw: string): string {

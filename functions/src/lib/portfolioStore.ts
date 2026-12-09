@@ -84,12 +84,13 @@ export async function saveSnapshot(uid: string, input: SnapshotInput): Promise<{
   return { doc, rejected };
 }
 
-export function liveQuotes(quotes: Map<string, QuoteDoc> | Record<string, QuoteDoc | undefined>): Record<string, LiveQuote> {
+/** Quotes for valuation. `regularOnly` prices at the regular-session close, ignoring extended/overnight trading. */
+export function liveQuotes(quotes: Map<string, QuoteDoc> | Record<string, QuoteDoc | undefined>, opts: { regularOnly?: boolean } = {}): Record<string, LiveQuote> {
   const entries = quotes instanceof Map ? [...quotes.entries()] : Object.entries(quotes);
   const out: Record<string, LiveQuote> = {};
   for (const [s, q] of entries) {
     if (!q || q.price == null) continue;
-    out[s] = { price: q.price, previousClose: q.previousClose, currency: q.currency, marketTimeMs: q.marketTime?.toMillis() ?? 0 };
+    out[s] = { price: opts.regularOnly ? q.regularClosePrice ?? q.price : q.price, previousClose: q.previousClose, currency: q.currency, marketTimeMs: q.marketTime?.toMillis() ?? 0 };
   }
   return out;
 }

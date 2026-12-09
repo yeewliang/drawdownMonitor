@@ -1,4 +1,5 @@
 import { AthState } from "../lib/drawdown";
+import { MarketSession } from "../lib/time";
 
 export interface ProviderQuote {
   symbol: string;
@@ -7,7 +8,13 @@ export interface ProviderQuote {
   exchange: string;
   instrumentType: string;
   timezone: string;
+  /** Live price: extended/overnight when trading, else the regular close. */
   price: number;
+  /** Regular-session price (frozen at the 4 PM close outside regular hours). */
+  regularClosePrice: number;
+  session: MarketSession;
+  /** Live price vs regularClosePrice, percent; null when they are equal. */
+  overnightChangePct: number | null;
   previousClose: number | null;
   /** Epoch seconds of the last trade / price update. */
   marketTime: number;

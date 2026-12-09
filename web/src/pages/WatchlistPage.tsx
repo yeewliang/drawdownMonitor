@@ -8,7 +8,7 @@ import ThresholdEditor from "../components/ThresholdEditor";
 import { useDocData, useQueryData, useQuotes } from "../hooks/firestore";
 import { addItem, copyWatchlist, deleteWatchlist, removeItem, updateItem, updateUserProfile, updateWatchlist } from "../lib/api";
 import { db } from "../lib/firebase";
-import { athOf, drawdownOf, fmtAgo, fmtDate, fmtPct, fmtPrice, severity, summaryTime } from "../lib/format";
+import { athOf, drawdownOf, fmtAgo, fmtDate, fmtPct, fmtPrice, quoteForItem, severity, summaryTime } from "../lib/format";
 import type { AthBasis, Quote, WatchItem, Watchlist } from "../lib/types";
 
 type SortKey = "symbol" | "drawdown" | "change";
@@ -32,7 +32,10 @@ export default function WatchlistPage() {
   const isOwner = !!user && wl.data?.ownerId === user.uid;
 
   const rows = useMemo(() => {
-    const r = items.data.map((it) => ({ it, q: quotes[it.symbol] as Quote | undefined, dd: drawdownOf(quotes[it.symbol], basis) }));
+    const r = items.data.map((it) => {
+      const q = quoteForItem(quotes[it.symbol] as Quote | undefined, it);
+      return { it, q, dd: drawdownOf(q, basis) };
+    });
     const val = (x: (typeof r)[number]) =>
       sort.key === "symbol" ? x.it.symbol : sort.key === "change" ? x.q?.changePct ?? -Infinity : x.dd ?? -Infinity;
     return r.sort((a, b) => {
@@ -156,10 +159,21 @@ export default function WatchlistPage() {
   );
 }
 
+const SESSION_LABEL: Record<string, string> = { regular: "Regular", pre: "Pre", post: "Post", overnight: "Overnight" };
+
+function SessionBadge({ label, title, onClick }: { label: string; title: string; onClick?: () => void }) {
+  return onClick ? (
+    <button type="button" className="badge session" title={title} onClick={onClick}>{label}</button>
+  ) : (
+    <span className="badge session" title={title || undefined}>{label}</span>
+  );
+}
+
 function Row({ item, quote, dd, basis, watchlistId, isOwner }: { item: WatchItem; quote?: Quote; dd: number | null; basis: AthBasis; watchlistId: string; isOwner: boolean }) {
   const ath = athOf(quote, basis);
   const pending = !quote || (quote.price == null && !quote.error);
   const sev = severity(dd);
+  const overnightOn = item.overnightPrice !== false;
 
   return (
     <tr>
@@ -173,6 +187,24 @@ function Row({ item, quote, dd, basis, watchlistId, isOwner }: { item: WatchItem
         <>
           <td className="num">
             {fmtPrice(quote?.price)} <span className="hide-sm">{quote?.currency}</span>
+            {overnightOn
+              ? quote?.session && SESSION_LABEL[quote.session] && (
+                  <SessionBadge
+                    label={SESSION_LABEL[quote.session]}
+                    title={(quote.overnightChangePct == null ? "" : `${fmtPct(quote.overnightChangePct, true)} vs close. `) + (isOwner ? "Click to use the regular-session price only." : "")}
+                    onClick={isOwner ? () => updateItem(watchlistId, item.symbol, { overnightPrice: false }) : undefined}
+                  />
+                )
+              : quote?.session && (
+                  <SessionBadge
+                    label="Regular only"
+                    title={"Overnight price off for this symbol." + (isOwner ? " Click to use the live extended/overnight price." : "")}
+                    onClick={isOwner ? () => updateItem(watchlistId, item.symbol, { overnightPrice: true }) : undefined}
+                  />
+                )}
+            {overnightOn && quote?.session !== "regular" && quote?.regularClosePrice != null && quote.regularClosePrice !== quote.price && (
+              <div className="muted small-text">Close {fmtPrice(quote.regularClosePrice)}</div>
+            )}
           </td>
           <td className={`num hide-sm ${quote?.changePct == null ? "" : quote.changePct >= 0 ? "up" : "down"}`}>{fmtPct(quote?.changePct, true)}</td>
           <td className="num hide-sm">

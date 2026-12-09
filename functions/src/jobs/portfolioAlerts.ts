@@ -41,6 +41,8 @@ export async function evaluatePortfolioAlerts(portfolios: LoadedPortfolio[], fre
     }
   }
   const live = liveQuotes(quotes);
+  // Peaks come from regular-session prices only, so overnight prints never set a high.
+  const regular = liveQuotes(quotes, { regularOnly: true });
 
   let sent = 0;
   for (const p of portfolios) {
@@ -59,8 +61,9 @@ export async function evaluatePortfolioAlerts(portfolios: LoadedPortfolio[], fre
         const patch: Record<string, unknown> = {};
         if (ev.changed) patch.alertState = ev.state;
         // Remember a new live high so a later fall from it is measured.
-        if (drawdown.drawdownPct === 0 && drawdown.currentIndex > (d.livePeak?.index ?? -Infinity) && drawdown.currentIndex > Math.max(...d.history.index)) {
-          patch.livePeak = { index: drawdown.currentIndex, at: new Date().toISOString() };
+        const atPeak = evaluatePortfolio(d, regular).drawdown;
+        if (atPeak && atPeak.drawdownPct === 0 && atPeak.currentIndex > (d.livePeak?.index ?? -Infinity) && atPeak.currentIndex > Math.max(...d.history.index)) {
+          patch.livePeak = { index: atPeak.currentIndex, at: new Date().toISOString() };
         }
         if (Object.keys(patch).length) tx.update(p.ref, patch);
         if (ev.fired == null || !user) return null;

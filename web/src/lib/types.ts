@@ -8,7 +8,11 @@ export interface Quote {
   currency?: string;
   exchange?: string;
   instrumentType?: string;
+  /** Live price, including extended/overnight trading. */
   price?: number;
+  regularClosePrice?: number;
+  session?: "regular" | "pre" | "post" | "overnight" | "closed";
+  overnightChangePct?: number | null;
   previousClose?: number | null;
   changePct?: number | null;
   marketTime?: Timestamp;
@@ -60,6 +64,8 @@ export interface WatchItem {
   alertsEnabled: boolean;
   alertState?: Record<string, boolean>;
   note?: string;
+  /** Use the live extended/overnight price (default true). */
+  overnightPrice?: boolean;
   addedAt?: Timestamp;
 }
 

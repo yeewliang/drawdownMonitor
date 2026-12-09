@@ -36,3 +36,29 @@ export function isSummaryTime(
   const slot = (m: number) => Math.floor(m / SUMMARY_STEP_MINUTES);
   return (days ?? ALL_DAYS).includes(t.weekday) && t.hour === hour && slot(t.minute) === slot(minute);
 }
+
+export type MarketSession = "regular" | "pre" | "post" | "overnight" | "closed";
+type Window = { start: number; end: number };
+export type TradingPeriods = { pre?: Window; regular?: Window; post?: Window };
+
+const NY_WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/**
+ * Trading session at `nowSec` (epoch seconds). Yahoo's currentTradingPeriod
+ * decides pre/regular/post (so holidays and early closes come out "closed");
+ * outside those, US listings are "overnight" 9 PM-4 AM ET Sun-Thu nights.
+ * ponytail: ignores overnight-session holidays; add a calendar if Yahoo ever exposes one.
+ */
+export function marketSession(nowSec: number, periods: TradingPeriods | undefined, exchangeTz: string | undefined): MarketSession {
+  for (const s of ["pre", "regular", "post"] as const) {
+    const p = periods?.[s];
+    if (p && nowSec >= p.start && nowSec < p.end) return s;
+  }
+  if (exchangeTz !== "America/New_York") return "closed";
+  const parts = new Intl.DateTimeFormat("en-US", { weekday: "short", hour: "numeric", hourCycle: "h23", timeZone: "America/New_York" }).formatToParts(new Date(nowSec * 1000));
+  const day = NY_WEEKDAYS.indexOf(parts.find((p) => p.type === "weekday")!.value);
+  const hour = Number(parts.find((p) => p.type === "hour")!.value);
+  if (hour >= 21 && day <= 4) return "overnight"; // Sun-Thu evening
+  if (hour < 4 && day >= 1 && day <= 5) return "overnight"; // Mon-Fri early morning
+  return "closed";
+}

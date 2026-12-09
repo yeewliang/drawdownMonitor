@@ -48,8 +48,11 @@ export async function refreshQuote(symbol: string, opts: { forceFull?: boolean }
     instrumentType: q.instrumentType,
     timezone: q.timezone,
     price: q.price,
+    regularClosePrice: q.regularClosePrice,
+    session: q.session,
+    overnightChangePct: q.overnightChangePct,
     previousClose: q.previousClose,
-    changePct: q.previousClose ? round(((q.price - q.previousClose) / q.previousClose) * 100, 4) : null,
+    changePct: q.previousClose ? round(((q.regularClosePrice - q.previousClose) / q.previousClose) * 100, 4) : null,
     marketTime: Timestamp.fromMillis(q.marketTime * 1000),
     sessionOpen: q.sessionOpen,
     athIntraday: ath.intraday?.value ?? null,
@@ -65,6 +68,22 @@ export async function refreshQuote(symbol: string, opts: { forceFull?: boolean }
   };
   await ref.set(doc);
   return doc;
+}
+
+/**
+ * The quote as this watchlist item sees it: with overnight pricing turned
+ * off, price and drawdowns fall back to the regular-session price.
+ */
+export function quoteForItem(q: QuoteDoc, item: { overnightPrice?: boolean }): QuoteDoc {
+  if (item.overnightPrice !== false || q.regularClosePrice == null || q.regularClosePrice === q.price) return q;
+  const p = q.regularClosePrice;
+  return {
+    ...q,
+    price: p,
+    overnightChangePct: null,
+    drawdownIntradayPct: drawdownPct(p, point(q.athIntraday, null)),
+    drawdownClosePct: drawdownPct(p, point(q.athClose, null)),
+  };
 }
 
 /** Drawdown for the user's chosen ATH basis. */
