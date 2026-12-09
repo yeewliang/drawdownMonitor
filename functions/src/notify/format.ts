@@ -27,9 +27,9 @@ const fmtNum = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits:
 const fmtPct = (n: number) => `${n.toFixed(2)}%`;
 const fmtDate = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : "n/a");
 
-/** Marks a ticker priced from the overnight session; explained by OVERNIGHT_LEGEND. */
+/** Marks a ticker priced outside regular hours (pre, post, overnight); explained by OVERNIGHT_LEGEND. */
 export const OVERNIGHT_MARK = "🌙";
-export const OVERNIGHT_LEGEND = `${OVERNIGHT_MARK} Overnight (24/5) price, not the 4 PM close`;
+export const OVERNIGHT_LEGEND = `${OVERNIGHT_MARK} Pre-market, after-hours or overnight price, not the 4 PM close`;
 const mark = (overnight?: boolean) => (overnight ? ` ${OVERNIGHT_MARK}` : "");
 
 /** One line of the Telegram /status and daily summary: symbol, drawdown and current price. */

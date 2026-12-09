@@ -86,9 +86,9 @@ export function quoteForItem(q: QuoteDoc, item: { overnightPrice?: boolean }): Q
   };
 }
 
-/** True when the quote's price is an overnight (24/5) print rather than the regular close. */
+/** True when the quote's price comes from pre-market, after-hours or overnight trading rather than the regular close. */
 export function isOvernightPrice(q: QuoteDoc): boolean {
-  return q.session === "overnight" && q.regularClosePrice != null && q.price !== q.regularClosePrice;
+  return q.session !== "regular" && q.regularClosePrice != null && q.price !== q.regularClosePrice;
 }
 
 /** Drawdown for the user's chosen ATH basis. */
